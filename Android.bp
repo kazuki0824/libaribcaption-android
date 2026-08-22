@@ -1,0 +1,75 @@
+package {
+    default_applicable_licenses: ["libaribcaption_license"],
+}
+
+license {
+    name: "libaribcaption_license",
+    visibility: [":__subpackages__"],
+    license_kinds: ["SPDX-license-identifier-MIT"],
+    license_text: ["LICENSE"],
+}
+
+// Keep the source selection and Android renderer configuration in sync with
+// the Android + FreeType path in CMakeLists.txt.
+cc_library_static {
+    name: "libaribcaption",
+    visibility: ["//visibility:public"],
+
+    srcs: [
+        "src/base/aligned_alloc.cpp",
+        "src/base/logger.cpp",
+        "src/base/md5.c",
+        "src/base/tinyxml2.cpp",
+        "src/common/caption_capi.cpp",
+        "src/common/context.cpp",
+        "src/common/context_capi.cpp",
+        "src/decoder/b24_codesets.cpp",
+        "src/decoder/b24_colors.cpp",
+        "src/decoder/b24_drcs_conv.cpp",
+        "src/decoder/decoder.cpp",
+        "src/decoder/decoder_capi.cpp",
+        "src/decoder/decoder_impl.cpp",
+        "src/renderer/bitmap.cpp",
+        "src/renderer/canvas.cpp",
+        "src/renderer/drcs_renderer.cpp",
+        "src/renderer/font_provider.cpp",
+        "src/renderer/font_provider_android.cpp",
+        "src/renderer/image_capi.cpp",
+        "src/renderer/open_type_gsub.cpp",
+        "src/renderer/region_renderer.cpp",
+        "src/renderer/renderer.cpp",
+        "src/renderer/renderer_capi.cpp",
+        "src/renderer/renderer_impl.cpp",
+        "src/renderer/text_renderer.cpp",
+        "src/renderer/text_renderer_freetype.cpp",
+    ],
+
+    local_include_dirs: ["src"],
+    export_include_dirs: [
+        "include",
+        "soong/include",
+    ],
+
+    static_libs: ["libft2.nodep"],
+
+    cpp_std: "c++17",
+    cflags: [
+        "-DARIBCC_IMPLEMENTATION",
+        "-fvisibility=hidden",
+    ],
+
+    arch: {
+        x86: {
+            cflags: [
+                "-msse",
+                "-msse2",
+            ],
+        },
+        x86_64: {
+            cflags: [
+                "-msse",
+                "-msse2",
+            ],
+        },
+    },
+}
