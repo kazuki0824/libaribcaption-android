@@ -155,8 +155,10 @@ DecodeStatus DecoderImpl::Decode(const uint8_t* pes_data, size_t length, int64_t
         return DecodeStatus::kNoCaption;
     }
 
-    uint8_t dgi_id = data_group_id & 0x0F;
-    int dgi_group = (data_group_id & 0xF0) >> 8;
+    // STD-B24 data_group_id is six bits: bit 5 selects group A/B,
+    // the lower five bits identify management (0) or a language statement.
+    uint8_t dgi_id = data_group_id & 0x1F;
+    int dgi_group = data_group_id >> 5;
 
     bool ret = false;
 
@@ -172,13 +174,17 @@ DecodeStatus DecoderImpl::Decode(const uint8_t* pes_data, size_t length, int64_t
             return DecodeStatus::kNoCaption;
         } else {
             // Handle caption management data
-            prev_dgi_group_ = dgi_group;
             ret = ParseCaptionManagementData(data + data_group_begin + 5, data_group_size);
+            if (ret) {
+                prev_dgi_group_ = dgi_group;
+            }
         }
     } else {
         // Caption statement data
-        if (dgi_id != static_cast<uint8_t>(language_id_)) {
-            // Non-expected language id, ignore it
+        if (dgi_id != static_cast<uint8_t>(language_id_) ||
+            (prev_dgi_group_ != -1 && dgi_group != prev_dgi_group_)) {
+            // TR-B14 4.2.4: accept only statements in the active management group.
+            // Before the first management group, keep the existing language-only behavior.
             return DecodeStatus::kNoCaption;
         } else {
             // Handle caption statement data
